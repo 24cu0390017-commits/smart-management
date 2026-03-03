@@ -1,0 +1,122 @@
+const express = require("express");
+const bodyParser = require("body-parser");
+const cors = require("cors");
+
+const app = express();
+app.use(cors());
+app.use(bodyParser.json());
+
+// ---------------- DATA ----------------
+let bins = [
+  { id: 1, level: 0, status: "EMPTY" }
+];
+
+// ---------------- API ----------------
+app.post("/update", (req, res) => {
+  const { bin_id, level } = req.body;
+
+  let status = "EMPTY";
+  if (level >= 80) status = "FULL";
+  else if (level >= 40) status = "HALF";
+
+  bins = bins.map(b =>
+    b.id === bin_id ? { ...b, level, status } : b
+  );
+
+  console.log("Updated:", bins);
+  res.json({ message: "Bin Updated" });
+});
+
+app.get("/bins", (req, res) => {
+  res.json(bins);
+});
+
+// ---------------- DASHBOARD UI ----------------
+app.get("/", (req, res) => {
+  res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Waste Management</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(to right, #c8f7c5, #b3e5fc);
+  text-align: center;
+}
+
+h1 {
+  padding: 20px;
+  color: #0d47a1;
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+}
+
+.bin {
+  width: 250px;
+  padding: 20px;
+  border-radius: 15px;
+  color: white;
+  font-size: 18px;
+  margin: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.EMPTY { background: #2ecc71; }
+.HALF { background: #f39c12; }
+.FULL { background: #e74c3c; }
+
+.footer {
+  margin-top: 40px;
+  font-size: 14px;
+  color: #333;
+}
+</style>
+</head>
+
+<body>
+<h1>♻ Smart Waste Management System</h1>
+
+<div class="container" id="bins"></div>
+
+<div class="footer">
+  Real-Time IoT Based Waste Monitoring | Smart City Project
+</div>
+
+<script>
+function loadBins() {
+  fetch("/bins")
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById("bins");
+      container.innerHTML = "";
+
+      data.forEach(bin => {
+        const div = document.createElement("div");
+        div.className = "bin " + bin.status;
+        div.innerHTML = \`
+          <h3>Bin ID: \${bin.id}</h3>
+          <p>Fill Level: \${bin.level}%</p>
+          <p>Status: \${bin.status}</p>
+        \`;
+        container.appendChild(div);
+      });
+    });
+}
+
+setInterval(loadBins, 3000);
+loadBins();
+</script>
+</body>
+</html>
+`);
+});
+
+// ---------------- SERVER ----------------
+app.listen(3000, () => {
+  console.log("Server running at http://localhost:3000");
+});
